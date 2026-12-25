@@ -54,3 +54,51 @@ kbd{border-color:#efd9e3;background:#fff5f8;color:#986b82}
 .toast{background:#e9a1bb;color:#fff;border-radius:14px;box-shadow:0 8px 25px #b86b8b44}
 @media(max-width:900px){.tool-rail{background:#fffafd}}
 @media(max-width:520px){.canvas-wrap{background-size:16px 16px}}
+
+/* Doodle Lab — strawberry cream studio refresh */
+:root{--ink:#604456;--muted:#aa8799;--berry:#c9688e;--pink:#f2a9c2;--line:#f1dce5}
+body{font-family:"Nunito","DM Sans",sans-serif;background:linear-gradient(135deg,#fff4f7,#fbf5ff 48%,#fff8ed);color:var(--ink)}
+.topbar{height:76px;padding:0 25px;background:#fffafcf2;border-bottom-color:#f1dce5;box-shadow:0 5px 24px #a45e7d0b}
+.brand{gap:10px;color:var(--ink);letter-spacing:0}
+.brand-mark{display:grid;place-items:center;width:43px;height:43px;border-radius:15px;background:linear-gradient(145deg,#ffe0eb,#f1e6ff);color:#c9688e;font-size:27px;box-shadow:inset 0 2px 4px #fff,0 4px 10px #c9688e1c}
+.brand-name{font:900 21px/18px "Nunito",sans-serif;letter-spacing:-.8px}.brand-name>span{color:#d77f9f}.brand-name small{display:block;margin-top:7px;font:8px "DM Mono",monospace;letter-spacing:1.1px;color:#b18b9e}
+.doc-title{padding:8px 14px;border:1px solid #f3e2e9;background:#fff7fa;border-radius:14px}
+.doc-title>div{display:flex;flex-direction:column;gap:1px}.doc-title small{font:8px "DM Mono",monospace;letter-spacing:1px;color:#c092a7}.doc-title input{color:#79556a;font-weight:800}
+.top-actions{gap:8px}
+.icon-btn,.ghost-btn,.primary-btn,.mini-btn,.wide-btn{border-radius:12px;border-color:#efdce5;background:#fff;color:#936b80;box-shadow:0 2px 7px #a45e7d08}
+.icon-btn{font-size:20px;padding:5px 11px}.icon-btn:hover,.ghost-btn:hover,.mini-btn:hover,.wide-btn:hover{border-color:#e3a5bd;background:#fff3f7;transform:translateY(-1px)}
+.primary-btn{border-color:#d77f9f;background:linear-gradient(135deg,#e99ab5,#c979a0);color:#fff;font-weight:900;box-shadow:0 6px 15px #d77f9f38}
+.workspace{height:calc(100vh - 76px);grid-template-columns:88px minmax(300px,1fr) 286px}
+.tool-rail,.inspector{background:#fffafdf2;border-color:#f1dce5}
+.tool-rail{padding:17px 9px;gap:6px}
+.rail-label,.section-heading{color:#bd8da4}
+.tool{width:66px;min-height:57px;border-radius:16px;color:#a17d91}
+.tool span{font-size:19px}.tool small{font-size:9px;font-weight:800}
+.tool:hover{background:#fff0f5;color:#b55e81;transform:translateY(-1px)}
+.tool.active{background:linear-gradient(145deg,#ffe8ef,#f3eaff);border-color:#e9b7ca;color:#b65e83;box-shadow:inset 0 1px #fff,0 4px 12px #d986b21c}
+.rail-separator{background:#f0dce5}
+.center-stage{background:#fff8fb}
+.canvas-toolbar,.statusbar{background:#fffdfd;border-color:#f2e2e9}
+.context-hint{color:#b18da0;border-color:#f1dce5}
+.canvas-wrap{background-color:#fff7fa;background-image:radial-gradient(#e8c9d8 1px,transparent 1px);background-size:21px 21px}
+.canvas-paper{box-shadow:0 22px 55px #8f597025,0 4px 12px #8f597012;border:5px solid #fff;border-radius:8px}
+.canvas-paper.transparent{background-image:linear-gradient(45deg,#f3eaf0 25%,transparent 25%),linear-gradient(-45deg,#f3eaf0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#f3eaf0 75%),linear-gradient(-45deg,transparent 75%,#f3eaf0 75%)}
+.canvas-paper.grid:after{background-image:linear-gradient(#d5aabd33 1px,transparent 1px),linear-gradient(90deg,#d5aabd33 1px,transparent 1px)}
+.statusbar{color:#b18da0}
+.panel-section{border-color:#f1e3e9}
+.welcome-card{display:flex;align-items:flex-start;gap:11px;padding:17px 12px;margin-top:12px;border:1px solid #f1dce8;border-radius:17px;background:linear-gradient(130deg,#fff0f5,#f6f0ff);box-shadow:0 12px 35px #a45e7d12}
+.welcome-sparkle{display:grid;place-items:center;flex:0 0 31px;height:31px;border-radius:11px;background:#fff;color:#d77f9f;font-size:18px}
+.welcome-card strong{font-size:12px;font-weight:900}.welcome-card p{margin:4px 0 0;color:#a17e91;font-size:10px;line-height:1.45}
+.setting-row{color:#805d70;font-weight:800}.setting-row output,.hex-value{color:#a77b91}
+input[type=range]{accent-color:#df8eae}
+.color-control input[type=color]{border-color:#efd9e3;background:#fff7fa;border-radius:11px}
+.swatches button{border:2px solid #fff;box-shadow:0 1px 5px #8e5c7020}.swatches button:hover{outline-color:#e98eae}
+.dimension-fields label{color:#a77b91;font-weight:800}.dimension-fields input{background:#fff7fa;border-color:#efd9e3;border-radius:9px;color:#704b60}
+.check-row{color:#987187;font-weight:700}.check-row input{accent-color:#df8eae}
+.layer-item{background:#fff3f7;border-color:#f5e3eb;border-radius:10px;color:#8c6479}.layer-item.selected{border-color:#e5a9c0;background:#fceaf1}
+.layer-actions{display:flex;gap:6px;margin-top:8px}.tiny-action{flex:1;padding:7px 5px;border:1px solid #efdce5;border-radius:10px;background:#fff8fa;color:#a16d86;font-size:9px;font-weight:800}
+.tiny-note{color:#b18da0}.shortcuts>div:not(.section-heading){color:#987187;font-weight:700}
+kbd{border-color:#efd9e3;background:#fff5f8;color:#986b82}
+.toast{background:linear-gradient(135deg,#e99ab5,#c979a0);color:#fff;border-radius:14px;box-shadow:0 8px 25px #b86b8b44;font-weight:900}
+@media(max-width:1050px){.workspace{grid-template-columns:76px minmax(250px,1fr)}}
+@media(max-width:560px){.topbar{height:64px;padding:0 9px}.workspace{height:calc(100vh - 64px);grid-template-columns:57px minmax(0,1fr)}.brand-mark{width:35px;height:35px;font-size:22px}.brand-name{font-size:17px}.brand-name small{font-size:6px}.tool{width:48px;min-height:49px}.canvas-wrap{padding:18px 8px}}
