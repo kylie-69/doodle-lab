@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11131a"><meta name="description" content="Doodle Lab — a cozy digital drawing studio for sketches, experiments and ideas.">
+<title>Doodle Lab — Digital Art Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+ <a class="brand" href="#" aria-label="Doodle Lab home"><span class="brand-mark">✳</span><span>DOODLE<span class="muted">LAB</span></span></a>
+ <div class="doc-title"><span class="live-dot"></span><input id="documentName" value="Untitled masterpiece" aria-label="Artwork name"></div>
+ <div class="top-actions">
+  <button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)">↶</button><button class="icon-btn" id="redoBtn" title="Redo (Ctrl+Y)">↷</button>
+  <span class="divider"></span><button class="ghost-btn" id="newBtn">＋ New</button><button class="primary-btn" id="exportBtn">↓ Export</button>
+ </div>
+</header>
+<main class="workspace">
+ <aside class="tool-rail">
+  <div class="rail-label">TOOLS</div>
+  <button class="tool active" data-tool="brush" title="Brush (B)"><span>✎</span><small>Brush</small></button>
+  <button class="tool" data-tool="pencil" title="Pencil (P)"><span>／</span><small>Pencil</small></button>
+  <button class="tool" data-tool="marker" title="Marker (M)"><span>▰</span><small>Marker</small></button>
+  <button class="tool" data-tool="eraser" title="Eraser (E)"><span>◩</span><small>Eraser</small></button>
+  <div class="rail-separator"></div>
+  <button class="tool" data-tool="line" title="Line (L)"><span>／</span><small>Line</small></button>
+  <button class="tool" data-tool="rect" title="Rectangle (R)"><span>▱</span><small>Rect</small></button>
+  <button class="tool" data-tool="circle" title="Ellipse (O)"><span>◯</span><small>Ellipse</small></button>
+  <button class="tool" data-tool="fill" title="Fill (G)"><span>▨</span><small>Fill</small></button>
+  <button class="tool" data-tool="text" title="Text (T)"><span>T</span><small>Text</small></button>
+  <div class="rail-separator"></div>
+  <button class="tool" id="eyedropperBtn" title="Pick a color"><span>⌖</span><small>Pick</small></button>
+  <button class="tool" id="imageBtn" title="Import image"><span>▧</span><small>Image</small></button>
+  <input type="file" id="imageInput" accept="image/*" hidden>
+ </aside>
+ <section class="center-stage">
+  <div class="canvas-toolbar">
+   <div class="tool-context"><span class="context-dot"></span><strong id="activeToolName">Brush</strong><span class="context-hint" id="toolHint">Freehand drawing</span></div>
+   <div class="canvas-actions"><button class="mini-btn" id="gridBtn">▦ Grid</button><button class="mini-btn" id="fitBtn">⌗ Fit</button><button class="mini-btn" id="fullscreenBtn">⛶</button></div>
+  </div>
+  <div class="canvas-wrap" id="canvasWrap">
+   <div class="canvas-paper" id="canvasPaper"><canvas id="artCanvas" width="1200" height="800"></canvas><canvas id="previewCanvas" width="1200" height="800"></canvas></div>
+  </div>
+  <footer class="statusbar"><span><i class="status-dot"></i> READY TO CREATE</span><span id="canvasDimensions">1200 × 800 px</span><span id="zoomLabel">100%</span></footer>
+ </section>
+ <aside class="inspector">
+  <section class="panel-section">
+   <div class="section-heading"><span>01 / BRUSH</span><span class="subtle">SETTINGS</span></div>
+   <div class="setting-row"><label for="sizeRange">Size</label><output id="sizeValue">12 px</output></div><input type="range" id="sizeRange" min="1" max="100" value="12">
+   <div class="setting-row"><label for="opacityRange">Opacity</label><output id="opacityValue">100%</output></div><input type="range" id="opacityRange" min="1" max="100" value="100">
+   <div class="setting-row"><label for="colorInput">Color</label><span class="hex-value" id="hexValue">#252631</span></div>
+   <div class="color-control"><input type="color" id="colorInput" value="#252631"><div class="swatches"><button style="--sw:#252631" data-color="#252631"></button><button style="--sw:#f16b5b" data-color="#f16b5b"></button><button style="--sw:#f5b84b" data-color="#f5b84b"></button><button style="--sw:#55b99b" data-color="#55b99b"></button><button style="--sw:#5b8def" data-color="#5b8def"></button><button style="--sw:#a77be8" data-color="#a77be8"></button><button style="--sw:#f1a6bd" data-color="#f1a6bd"></button><button style="--sw:#ffffff" data-color="#ffffff"></button></div></div>
+  </section>
+  <section class="panel-section">
+   <div class="section-heading"><span>02 / CANVAS</span><span class="subtle">DOCUMENT</span></div>
+   <div class="dimension-fields"><label>Width<input id="widthInput" type="number" min="100" max="3000" value="1200"></label><label>Height<input id="heightInput" type="number" min="100" max="3000" value="800"></label></div>
+   <button class="wide-btn" id="resizeBtn">Apply dimensions</button>
+   <label class="check-row"><input type="checkbox" id="transparentToggle"> Transparent background</label>
+  </section>
+  <section class="panel-section layers-section">
+   <div class="section-heading"><span>03 / LAYERS</span><button class="text-btn" id="addLayerBtn">＋ ADD</button></div>
+   <div id="layersList" class="layers-list"></div>
+   <p class="tiny-note">Draw on the selected layer. Toggle the eye to show or hide it.</p>
+  </section>
+  <section class="panel-section shortcuts">
+   <div class="section-heading"><span>QUICK KEYS</span><span class="subtle">⌘ / CTRL</span></div>
+   <div><span>Undo</span><kbd>Z</kbd></div><div><span>Redo</span><kbd>Y</kbd></div><div><span>Save PNG</span><kbd>S</kbd></div><div><span>Brush</span><kbd>B</kbd></div>
+  </section>
+ </aside>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body></html>
