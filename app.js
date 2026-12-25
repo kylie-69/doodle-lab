@@ -35,3 +35,6 @@ document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(documen
 $('transparentToggle').onchange=e=>paper.classList.toggle('transparent',e.target.checked);
 let toastTimer;function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1900)}
 init();
+/* Extra layer helpers */
+$('duplicateLayerBtn').onclick=()=>{const source=layers[activeLayer],copy=makeLayer(source.name+' copy');copy.visible=source.visible;copy.ctx.drawImage(source.canvas,0,0);layers.splice(activeLayer+1,0,copy);activeLayer++;renderLayers();syncCanvas();saveHistory();toast('Layer duplicated!')};
+$('layersList').addEventListener('dblclick',e=>{if(!e.target.classList.contains('layer-name'))return;const row=e.target.closest('.layer-item'),rows=[...$('layersList').children],reverseIndex=rows.indexOf(row),index=layers.length-1-reverseIndex;const next=prompt('Give this layer a cute name',layers[index].name);if(next&&next.trim()){layers[index].name=next.trim();renderLayers();saveHistory()}});
