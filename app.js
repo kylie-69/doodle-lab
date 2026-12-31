@@ -1,40 +1,513 @@
-const canvas=document.getElementById('artCanvas'),ctx=canvas.getContext('2d'),preview=document.getElementById('previewCanvas'),pctx=preview.getContext('2d'),paper=document.getElementById('canvasPaper'),wrap=document.getElementById('canvasWrap');
-const $=id=>document.getElementById(id);let tool='brush',color='#252631',size=12,opacity=1,drawing=false,start=null,last=null,history=[],historyIndex=-1,layers=[],activeLayer=0,grid=false;
-function makeLayer(name){const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;return {name,canvas:c,visible:true,ctx:c.getContext('2d'),snapshots:[]}}
-function init(){layers=[makeLayer('Layer 1')];activeLayer=0;renderLayers();syncCanvas();saveHistory()}
-function syncCanvas(){ctx.clearRect(0,0,canvas.width,canvas.height);layers.forEach(l=>{if(l.visible)ctx.drawImage(l.canvas,0,0)});$('canvasDimensions').textContent=canvas.width+' × '+canvas.height+' px';paper.style.aspectRatio=canvas.width+'/'+canvas.height}
-function renderLayers(){const box=$('layersList');box.innerHTML='';layers.slice().reverse().forEach((l,rev)=>{const i=layers.length-1-rev,row=document.createElement('div');row.className='layer-item'+(i===activeLayer?' selected':'');row.innerHTML='<button class="layer-eye" title="Toggle visibility">'+(l.visible?'◉':'○')+'</button><span class="layer-name"></span><span>⠿</span>';row.querySelector('.layer-name').textContent=l.name;row.addEventListener('click',e=>{if(e.target.classList.contains('layer-eye')){l.visible=!l.visible;syncCanvas();renderLayers();return}activeLayer=i;renderLayers()});box.append(row)})}
-function snapshot(){return layers.map(l=>({name:l.name,visible:l.visible,data:l.canvas.toDataURL()}))}
-function saveHistory(){const s=snapshot();history=history.slice(0,historyIndex+1);history.push(s);if(history.length>40)history.shift();historyIndex=history.length-1;buttons()}
-function restore(s){layers=s.map(x=>{const l=makeLayer(x.name);l.visible=x.visible;const im=new Image();im.onload=()=>{l.ctx.clearRect(0,0,l.canvas.width,l.canvas.height);l.ctx.drawImage(im,0,0);syncCanvas()};im.src=x.data;return l});activeLayer=Math.min(activeLayer,layers.length-1);renderLayers();syncCanvas();buttons()}
-function buttons(){$('undoBtn').disabled=historyIndex<=0;$('redoBtn').disabled=historyIndex>=history.length-1}
-function undo(){if(historyIndex>0){historyIndex--;restore(history[historyIndex])}}function redo(){if(historyIndex<history.length-1){historyIndex++;restore(history[historyIndex])}}
-function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
-function setup(c){c.lineCap='round';c.lineJoin='round';c.strokeStyle=color;c.fillStyle=color;c.lineWidth=size;c.globalAlpha=opacity}
-function drawSegment(a,b){const c=layers[activeLayer].ctx;setup(c);if(tool==='eraser'){c.globalCompositeOperation='destination-out';c.globalAlpha=1}else c.globalCompositeOperation='source-over';if(tool==='marker'){c.globalAlpha=opacity*.35;c.lineWidth=size*2}if(tool==='pencil'){c.globalAlpha=opacity*.65;c.lineWidth=Math.max(1,size*.45)}c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.globalAlpha=1;c.globalCompositeOperation='source-over';syncCanvas()}
-canvas.addEventListener('pointerdown',e=>{if(tool==='fill'){fillAt(point(e));saveHistory();return}if(tool==='text'){const t=prompt('What would you like to write?');if(t){const c=layers[activeLayer].ctx;setup(c);c.font=(size*3)+'px DM Sans';c.fillText(t,point(e).x,point(e).y);syncCanvas();saveHistory()}return}drawing=true;canvas.setPointerCapture(e.pointerId);start=last=point(e);if(['brush','pencil','marker','eraser'].includes(tool))drawSegment(last,{x:last.x+.01,y:last.y+.01})});
-canvas.addEventListener('pointermove',e=>{if(!drawing)return;const pos=point(e);if(['brush','pencil','marker','eraser'].includes(tool)){drawSegment(last,pos);last=pos}else{pctx.clearRect(0,0,preview.width,preview.height);setup(pctx);pctx.beginPath();if(tool==='line'){pctx.moveTo(start.x,start.y);pctx.lineTo(pos.x,pos.y);pctx.stroke()}if(tool==='rect')pctx.strokeRect(start.x,start.y,pos.x-start.x,pos.y-start.y);if(tool==='circle'){pctx.ellipse((start.x+pos.x)/2,(start.y+pos.y)/2,Math.abs(pos.x-start.x)/2,Math.abs(pos.y-start.y)/2,0,0,Math.PI*2);pctx.stroke()}}});
-canvas.addEventListener('pointerup',e=>{if(!drawing)return;drawing=false;const pos=point(e);if(['line','rect','circle'].includes(tool)){const c=layers[activeLayer].ctx;setup(c);c.beginPath();if(tool==='line'){c.moveTo(start.x,start.y);c.lineTo(pos.x,pos.y);c.stroke()}if(tool==='rect')c.strokeRect(start.x,start.y,pos.x-start.x,pos.y-start.y);if(tool==='circle'){c.ellipse((start.x+pos.x)/2,(start.y+pos.y)/2,Math.abs(pos.x-start.x)/2,Math.abs(pos.y-start.y)/2,0,0,Math.PI*2);c.stroke()}pctx.clearRect(0,0,preview.width,preview.height);syncCanvas()}saveHistory()});
-function fillAt(pt){const c=layers[activeLayer].ctx;c.save();c.globalAlpha=opacity;c.fillStyle=color;c.fillRect(0,0,canvas.width,canvas.height);c.restore();syncCanvas();toast('Canvas filled — try this on a new layer!')}
-function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));$('activeToolName').textContent=t[0].toUpperCase()+t.slice(1);$('toolHint').textContent=({brush:'Freehand drawing',pencil:'Fine sketch lines',marker:'Soft marker strokes',eraser:'Erase parts of your sketch',line:'Draw a straight line',rect:'Draw a rectangle',circle:'Draw an ellipse',fill:'Fill the whole active layer',text:'Add text to your artwork'})[t]||'Creative mode'}
-document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
-$('sizeRange').oninput=e=>{size=+e.target.value;$('sizeValue').textContent=size+' px'};$('opacityRange').oninput=e=>{opacity=+e.target.value/100;$('opacityValue').textContent=e.target.value+'%'};
-$('colorInput').oninput=e=>{color=e.target.value;$('hexValue').textContent=color.toUpperCase()};document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{$('colorInput').value=color=b.dataset.color;$('hexValue').textContent=color.toUpperCase()});
-$('undoBtn').onclick=undo;$('redoBtn').onclick=redo;$('addLayerBtn').onclick=()=>{layers.push(makeLayer('Layer '+(layers.length+1)));activeLayer=layers.length-1;renderLayers();saveHistory();toast('New layer added')};
-$('clearBtn')?.addEventListener('click',clearCanvas);function clearCanvas(){layers[activeLayer].ctx.clearRect(0,0,canvas.width,canvas.height);syncCanvas();saveHistory();toast('Active layer cleared')}
-$('newBtn').onclick=()=>{if(confirm('Start a new artwork? Your current canvas will be cleared.')){layers.forEach(l=>l.ctx.clearRect(0,0,l.canvas.width,l.canvas.height));$('documentName').value='Untitled masterpiece';syncCanvas();saveHistory();toast('Fresh canvas, fresh ideas ✳')}};
-$('exportBtn').onclick=exportPNG;function exportPNG(){const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;const c=out.getContext('2d');if(!$('transparentToggle').checked){c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height)}layers.forEach(l=>{if(l.visible)c.drawImage(l.canvas,0,0)});const a=document.createElement('a');a.download=($('documentName').value.trim()||'doodle').replace(/[^a-z0-9-_]+/gi,'-')+'.png';a.href=out.toDataURL('image/png');a.click();toast('Artwork exported as PNG')};
-$('resizeBtn').onclick=()=>{const w=Math.max(100,Math.min(3000,+$('widthInput').value||1200)),h=Math.max(100,Math.min(3000,+$('heightInput').value||800));layers.forEach(l=>{const old=document.createElement('canvas');old.width=l.canvas.width;old.height=l.canvas.height;old.getContext('2d').drawImage(l.canvas,0,0);l.canvas.width=w;l.canvas.height=h;l.ctx.drawImage(old,0,0,w,h)});canvas.width=preview.width=w;canvas.height=preview.height=h;syncCanvas();saveHistory();toast('Canvas resized')};
-$('gridBtn').onclick=()=>{grid=!grid;paper.classList.toggle('grid',grid);$('gridBtn').style.color=grid?'#c3f36b':''};
-$('fitBtn').onclick=()=>{paper.style.width='min(100%, 900px)';toast('Canvas fitted to workspace')};
-$('fullscreenBtn').onclick=()=>{if(!document.fullscreenElement)wrap.requestFullscreen?.();else document.exitFullscreen?.()};
-$('imageBtn').onclick=()=>$('imageInput').click();$('imageInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=layers[activeLayer].ctx,scale=Math.min(canvas.width/im.width,canvas.height/im.height,1),w=im.width*scale,h=im.height*scale;c.drawImage(im,(canvas.width-w)/2,(canvas.height-h)/2,w,h);syncCanvas();saveHistory();toast('Reference image imported')};im.src=URL.createObjectURL(f);e.target.value=''};
-$('eyedropperBtn').onclick=()=>{setTool('eyedropper');canvas.style.cursor='crosshair';toast('Click the canvas to sample a color')};
-canvas.addEventListener('click',e=>{if(tool!=='eyedropper')return;const p=point(e),d=ctx.getImageData(p.x,p.y,1,1).data;if(d[3]){color='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');$('colorInput').value=color;$('hexValue').textContent=color.toUpperCase()}setTool('brush');canvas.style.cursor='default'});
-document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;if(mod&&k==='z'){e.preventDefault();undo()}else if(mod&&k==='y'){e.preventDefault();redo()}else if(mod&&k==='s'){e.preventDefault();exportPNG()}else if(!mod){const map={b:'brush',p:'pencil',m:'marker',e:'eraser',l:'line',r:'rect',o:'circle',g:'fill',t:'text'};if(map[k])setTool(map[k])}});
-$('transparentToggle').onchange=e=>paper.classList.toggle('transparent',e.target.checked);
-let toastTimer;function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1900)}
+const canvas = document.getElementById('artCanvas');
+const ctx = canvas.getContext('2d');
+const preview = document.getElementById('previewCanvas');
+const pctx = preview.getContext('2d');
+const paper = document.getElementById('canvasPaper');
+const wrap = document.getElementById('canvasWrap');
+const $ = id => document.getElementById(id);
+
+let tool = 'brush', color = '#252631', size = 12, opacity = 1;
+let drawing = false, start = null, last = null, grid = false;
+let layers = [], activeLayer = 0, history = [], historyIndex = -1, restoreToken = 0;
+
+function makeLayer(name) {
+  const c = document.createElement('canvas');
+  c.width = canvas.width;
+  c.height = canvas.height;
+  return { name, canvas: c, visible: true, ctx: c.getContext('2d') };
+}
+
+function init() {
+  layers = [makeLayer('Layer 1')];
+  activeLayer = 0;
+  renderLayers();
+  syncCanvas();
+  saveHistory();
+}
+
+function syncCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  layers.forEach(layer => {
+    if (layer.visible) ctx.drawImage(layer.canvas, 0, 0);
+  });
+  $('canvasDimensions').textContent = canvas.width + ' × ' + canvas.height + ' px';
+  paper.style.aspectRatio = canvas.width + ' / ' + canvas.height;
+  $('widthInput').value = canvas.width;
+  $('heightInput').value = canvas.height;
+}
+
+function renderLayers() {
+  const box = $('layersList');
+  box.replaceChildren();
+  layers.slice().reverse().forEach((layer, reverseIndex) => {
+    const index = layers.length - 1 - reverseIndex;
+    const row = document.createElement('div');
+    row.className = 'layer-item' + (index === activeLayer ? ' selected' : '');
+    const eye = document.createElement('button');
+    eye.className = 'layer-eye';
+    eye.type = 'button';
+    eye.title = layer.visible ? 'Hide layer' : 'Show layer';
+    eye.textContent = layer.visible ? '◉' : '○';
+    const name = document.createElement('span');
+    name.className = 'layer-name';
+    name.textContent = layer.name;
+    const grip = document.createElement('span');
+    grip.textContent = '⠿';
+    row.append(eye, name, grip);
+    row.addEventListener('click', event => {
+      if (event.target === eye) {
+        layer.visible = !layer.visible;
+        syncCanvas();
+        renderLayers();
+        saveHistory();
+      } else {
+        activeLayer = index;
+        renderLayers();
+      }
+    });
+    box.append(row);
+  });
+}
+
+function snapshot() {
+  return {
+    width: canvas.width,
+    height: canvas.height,
+    activeLayer,
+    layers: layers.map(layer => ({
+      name: layer.name,
+      visible: layer.visible,
+      data: layer.canvas.toDataURL('image/png')
+    }))
+  };
+}
+
+function saveHistory() {
+  history = history.slice(0, historyIndex + 1);
+  history.push(snapshot());
+  if (history.length > 40) history.shift();
+  historyIndex = history.length - 1;
+  updateHistoryButtons();
+}
+
+function restore(state) {
+  const token = ++restoreToken;
+  canvas.width = preview.width = state.width || canvas.width;
+  canvas.height = preview.height = state.height || canvas.height;
+  layers = state.layers.map(item => {
+    const layer = makeLayer(item.name);
+    layer.visible = item.visible;
+    return layer;
+  });
+  activeLayer = Math.max(0, Math.min(state.activeLayer || 0, layers.length - 1));
+  renderLayers();
+  updateHistoryButtons();
+
+  const jobs = state.layers.map((item, index) => new Promise(resolve => {
+    const image = new Image();
+    image.onload = () => {
+      layers[index].ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      resolve();
+    };
+    image.onerror = resolve;
+    image.src = item.data;
+  }));
+
+  Promise.all(jobs).then(() => {
+    if (token !== restoreToken) return;
+    syncCanvas();
+  });
+}
+
+function updateHistoryButtons() {
+  $('undoBtn').disabled = historyIndex <= 0;
+  $('redoBtn').disabled = historyIndex >= history.length - 1;
+}
+
+function undo() {
+  if (historyIndex > 0) {
+    historyIndex--;
+    restore(history[historyIndex]);
+  }
+}
+
+function redo() {
+  if (historyIndex < history.length - 1) {
+    historyIndex++;
+    restore(history[historyIndex]);
+  }
+}
+
+function point(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (event.clientX - rect.left) * canvas.width / rect.width,
+    y: (event.clientY - rect.top) * canvas.height / rect.height
+  };
+}
+
+function setup(context) {
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.strokeStyle = color;
+  context.fillStyle = color;
+  context.lineWidth = size;
+  context.globalAlpha = opacity;
+}
+
+function drawSegment(from, to) {
+  const context = layers[activeLayer].ctx;
+  setup(context);
+  context.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+  if (tool === 'marker') {
+    context.globalAlpha = opacity * 0.35;
+    context.lineWidth = size * 2;
+  }
+  if (tool === 'pencil') {
+    context.globalAlpha = opacity * 0.65;
+    context.lineWidth = Math.max(1, size * 0.45);
+  }
+  context.beginPath();
+  context.moveTo(from.x, from.y);
+  context.lineTo(to.x, to.y);
+  context.stroke();
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = 'source-over';
+  syncCanvas();
+}
+
+function drawShape(context, shape, from, to) {
+  context.beginPath();
+  if (shape === 'line') {
+    context.moveTo(from.x, from.y);
+    context.lineTo(to.x, to.y);
+    context.stroke();
+  } else if (shape === 'rect') {
+    context.strokeRect(from.x, from.y, to.x - from.x, to.y - from.y);
+  } else if (shape === 'circle') {
+    context.ellipse(
+      (from.x + to.x) / 2, (from.y + to.y) / 2,
+      Math.abs(to.x - from.x) / 2, Math.abs(to.y - from.y) / 2,
+      0, 0, Math.PI * 2
+    );
+    context.stroke();
+  }
+}
+
+function finishDrawing(event) {
+  if (!drawing) return;
+  drawing = false;
+  const end = point(event);
+  if (['line', 'rect', 'circle'].includes(tool)) {
+    const context = layers[activeLayer].ctx;
+    setup(context);
+    drawShape(context, tool, start, end);
+    pctx.clearRect(0, 0, preview.width, preview.height);
+    syncCanvas();
+  }
+  saveHistory();
+}
+
+canvas.addEventListener('pointerdown', event => {
+  if (tool === 'fill') {
+    fillLayer();
+    return;
+  }
+  if (tool === 'text') {
+    const text = prompt('What would you like to write?');
+    if (text) {
+      const context = layers[activeLayer].ctx;
+      setup(context);
+      context.font = (size * 3) + 'px "DM Sans", sans-serif';
+      context.fillText(text, point(event).x, point(event).y);
+      syncCanvas();
+      saveHistory();
+    }
+    return;
+  }
+  if (tool === 'eyedropper') {
+    sampleColor(point(event));
+    return;
+  }
+  drawing = true;
+  canvas.setPointerCapture(event.pointerId);
+  start = last = point(event);
+  if (['brush', 'pencil', 'marker', 'eraser'].includes(tool)) {
+    drawSegment(last, { x: last.x + 0.01, y: last.y + 0.01 });
+  }
+});
+
+canvas.addEventListener('pointermove', event => {
+  if (!drawing) return;
+  const current = point(event);
+  if (['brush', 'pencil', 'marker', 'eraser'].includes(tool)) {
+    drawSegment(last, current);
+    last = current;
+  } else {
+    pctx.clearRect(0, 0, preview.width, preview.height);
+    setup(pctx);
+    drawShape(pctx, tool, start, current);
+    pctx.globalAlpha = 1;
+  }
+});
+
+canvas.addEventListener('pointerup', finishDrawing);
+canvas.addEventListener('pointercancel', event => {
+  if (drawing) finishDrawing(event);
+});
+
+function fillLayer() {
+  const context = layers[activeLayer].ctx;
+  context.save();
+  context.globalAlpha = opacity;
+  context.globalCompositeOperation = 'source-over';
+  context.fillStyle = color;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.restore();
+  syncCanvas();
+  saveHistory();
+  toast('Active layer filled');
+}
+
+function sampleColor(position) {
+  const pixel = ctx.getImageData(
+    Math.max(0, Math.min(canvas.width - 1, Math.floor(position.x))),
+    Math.max(0, Math.min(canvas.height - 1, Math.floor(position.y))),
+    1, 1
+  ).data;
+  if (pixel[3]) {
+    color = '#' + [pixel[0], pixel[1], pixel[2]]
+      .map(value => value.toString(16).padStart(2, '0')).join('');
+    $('colorInput').value = color;
+    $('hexValue').textContent = color.toUpperCase();
+  }
+  setTool('brush');
+}
+
+function setTool(nextTool) {
+  tool = nextTool;
+  document.querySelectorAll('[data-tool]').forEach(button => {
+    button.classList.toggle('active', button.dataset.tool === nextTool);
+  });
+  $('activeToolName').textContent = nextTool[0].toUpperCase() + nextTool.slice(1);
+  $('toolHint').textContent = ({
+    brush: 'Let your ideas flow ✨',
+    pencil: 'Fine sketch lines',
+    marker: 'Soft marker strokes',
+    eraser: 'Erase parts of your sketch',
+    line: 'Draw a straight line',
+    rect: 'Draw a rectangle',
+    circle: 'Draw an ellipse',
+    fill: 'Fill the active layer',
+    text: 'Add text to your artwork',
+    eyedropper: 'Pick a colour from your artwork'
+  })[nextTool] || 'Creative mode';
+  canvas.style.cursor = nextTool === 'eyedropper' ? 'crosshair' : 'default';
+}
+
+document.querySelectorAll('[data-tool]').forEach(button => {
+  button.addEventListener('click', () => setTool(button.dataset.tool));
+});
+
+$('sizeRange').addEventListener('input', event => {
+  size = Number(event.target.value);
+  $('sizeValue').textContent = size + ' px';
+});
+$('opacityRange').addEventListener('input', event => {
+  opacity = Number(event.target.value) / 100;
+  $('opacityValue').textContent = event.target.value + '%';
+});
+$('colorInput').addEventListener('input', event => {
+  color = event.target.value;
+  $('hexValue').textContent = color.toUpperCase();
+});
+document.querySelectorAll('[data-color]').forEach(button => {
+  button.addEventListener('click', () => {
+    color = button.dataset.color;
+    $('colorInput').value = color;
+    $('hexValue').textContent = color.toUpperCase();
+  });
+});
+
+$('undoBtn').addEventListener('click', undo);
+$('redoBtn').addEventListener('click', redo);
+
+$('addLayerBtn').addEventListener('click', () => {
+  layers.push(makeLayer('Layer ' + (layers.length + 1)));
+  activeLayer = layers.length - 1;
+  renderLayers();
+  syncCanvas();
+  saveHistory();
+  toast('New layer added');
+});
+
+$('duplicateLayerBtn').addEventListener('click', () => {
+  const source = layers[activeLayer];
+  const copy = makeLayer(source.name + ' copy');
+  copy.visible = source.visible;
+  copy.ctx.drawImage(source.canvas, 0, 0);
+  layers.splice(activeLayer + 1, 0, copy);
+  activeLayer++;
+  renderLayers();
+  syncCanvas();
+  saveHistory();
+  toast('Layer duplicated');
+});
+
+$('layersList').addEventListener('dblclick', event => {
+  if (!event.target.classList.contains('layer-name')) return;
+  const row = event.target.closest('.layer-item');
+  const rows = [...$('layersList').children];
+  const index = layers.length - 1 - rows.indexOf(row);
+  const name = prompt('Rename this layer', layers[index].name);
+  if (name && name.trim()) {
+    layers[index].name = name.trim();
+    renderLayers();
+    saveHistory();
+  }
+});
+
+$('clearBtn').addEventListener('click', () => {
+  layers[activeLayer].ctx.clearRect(0, 0, canvas.width, canvas.height);
+  syncCanvas();
+  saveHistory();
+  toast('Active layer cleared');
+});
+
+$('newBtn').addEventListener('click', () => {
+  if (!confirm('Start a new artwork? Your current canvas will be cleared.')) return;
+  layers.forEach(layer => layer.ctx.clearRect(0, 0, canvas.width, canvas.height));
+  $('documentName').value = 'Untitled masterpiece';
+  syncCanvas();
+  saveHistory();
+  toast('Fresh canvas, fresh ideas ✿');
+});
+
+function exportPNG() {
+  const output = document.createElement('canvas');
+  output.width = canvas.width;
+  output.height = canvas.height;
+  const context = output.getContext('2d');
+  if (!$('transparentToggle').checked) {
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, output.width, output.height);
+  }
+  layers.forEach(layer => {
+    if (layer.visible) context.drawImage(layer.canvas, 0, 0);
+  });
+  const anchor = document.createElement('a');
+  const filename = ($('documentName').value.trim() || 'doodle')
+    .replace(/[^a-z0-9-_]+/gi, '-');
+  anchor.download = filename + '.png';
+  anchor.href = output.toDataURL('image/png');
+  anchor.click();
+  toast('Artwork exported as PNG');
+}
+
+$('exportBtn').addEventListener('click', exportPNG);
+
+$('resizeBtn').addEventListener('click', () => {
+  const width = Math.max(100, Math.min(3000, Number($('widthInput').value) || 1200));
+  const height = Math.max(100, Math.min(3000, Number($('heightInput').value) || 800));
+  layers.forEach(layer => {
+    const previous = document.createElement('canvas');
+    previous.width = layer.canvas.width;
+    previous.height = layer.canvas.height;
+    previous.getContext('2d').drawImage(layer.canvas, 0, 0);
+    layer.canvas.width = width;
+    layer.canvas.height = height;
+    layer.ctx.drawImage(previous, 0, 0);
+  });
+  canvas.width = preview.width = width;
+  canvas.height = preview.height = height;
+  syncCanvas();
+  saveHistory();
+  toast('Canvas resized');
+});
+
+$('gridBtn').addEventListener('click', () => {
+  grid = !grid;
+  paper.classList.toggle('grid', grid);
+  $('gridBtn').style.color = grid ? 'var(--berry)' : '';
+});
+
+$('fitBtn').addEventListener('click', () => {
+  const availableWidth = Math.max(160, wrap.clientWidth - 48);
+  const availableHeight = Math.max(160, wrap.clientHeight - 48);
+  const scale = Math.min(availableWidth / canvas.width, availableHeight / canvas.height, 1);
+  paper.style.width = Math.round(canvas.width * scale) + 'px';
+  toast('Canvas fitted to workspace');
+});
+
+$('fullscreenBtn').addEventListener('click', async () => {
+  try {
+    if (!document.fullscreenElement) await wrap.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch {
+    toast('Fullscreen is not available in this browser');
+  }
+});
+
+$('imageBtn').addEventListener('click', () => $('imageInput').click());
+$('imageInput').addEventListener('change', event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = () => {
+    const scale = Math.min(canvas.width / image.width, canvas.height / image.height, 1);
+    const width = image.width * scale;
+    const height = image.height * scale;
+    layers[activeLayer].ctx.drawImage(
+      image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height
+    );
+    URL.revokeObjectURL(url);
+    syncCanvas();
+    saveHistory();
+    toast('Reference image imported');
+  };
+  image.onerror = () => {
+    URL.revokeObjectURL(url);
+    toast('Could not open that image');
+  };
+  image.src = url;
+  event.target.value = '';
+});
+
+$('eyedropperBtn').addEventListener('click', () => setTool('eyedropper'));
+$('transparentToggle').addEventListener('change', event => {
+  paper.classList.toggle('transparent', event.target.checked);
+});
+
+document.addEventListener('keydown', event => {
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  const key = event.key.toLowerCase();
+  const modifier = event.ctrlKey || event.metaKey;
+  if (modifier && key === 'z') {
+    event.preventDefault();
+    undo();
+  } else if (modifier && key === 'y') {
+    event.preventDefault();
+    redo();
+  } else if (modifier && key === 's') {
+    event.preventDefault();
+    exportPNG();
+  } else if (!modifier) {
+    const shortcuts = {
+      b: 'brush', p: 'pencil', m: 'marker', e: 'eraser',
+      l: 'line', r: 'rect', o: 'circle', g: 'fill', t: 'text'
+    };
+    if (shortcuts[key]) setTool(shortcuts[key]);
+  }
+});
+
+let toastTimer;
+function toast(message) {
+  const element = $('toast');
+  element.textContent = message;
+  element.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => element.classList.remove('show'), 1900);
+}
+
 init();
-/* Extra layer helpers */
-$('duplicateLayerBtn').onclick=()=>{const source=layers[activeLayer],copy=makeLayer(source.name+' copy');copy.visible=source.visible;copy.ctx.drawImage(source.canvas,0,0);layers.splice(activeLayer+1,0,copy);activeLayer++;renderLayers();syncCanvas();saveHistory();toast('Layer duplicated!')};
-$('layersList').addEventListener('dblclick',e=>{if(!e.target.classList.contains('layer-name'))return;const row=e.target.closest('.layer-item'),rows=[...$('layersList').children],reverseIndex=rows.indexOf(row),index=layers.length-1-reverseIndex;const next=prompt('Give this layer a cute name',layers[index].name);if(next&&next.trim()){layers[index].name=next.trim();renderLayers();saveHistory()}});
