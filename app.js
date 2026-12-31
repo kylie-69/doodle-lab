@@ -14,7 +14,7 @@ function makeLayer(name) {
   const c = document.createElement('canvas');
   c.width = canvas.width;
   c.height = canvas.height;
-  return { name, canvas: c, visible: true, ctx: c.getContext('2d') };
+  return { name, canvas: c, visible: true, locked: false, ctx: c.getContext('2d') };
 }
 
 function init() {
@@ -42,31 +42,87 @@ function renderLayers() {
   layers.slice().reverse().forEach((layer, reverseIndex) => {
     const index = layers.length - 1 - reverseIndex;
     const row = document.createElement('div');
-    row.className = 'layer-item' + (index === activeLayer ? ' selected' : '');
+    row.className = 'layer-item' + (index === activeLayer ? ' selected' : '') + (layer.locked ? ' locked' : '');
+    row.setAttribute('aria-label', layer.name + (layer.locked ? ', locked' : ''));
     const eye = document.createElement('button');
     eye.className = 'layer-eye';
     eye.type = 'button';
     eye.title = layer.visible ? 'Hide layer' : 'Show layer';
+    eye.setAttribute('aria-label', eye.title);
     eye.textContent = layer.visible ? '◉' : '○';
     const name = document.createElement('span');
     name.className = 'layer-name';
     name.textContent = layer.name;
-    const grip = document.createElement('span');
-    grip.textContent = '⠿';
-    row.append(eye, name, grip);
+    const lock = document.createElement('button');
+    lock.className = 'layer-control';
+    lock.type = 'button';
+    lock.title = layer.locked ? 'Unlock layer' : 'Lock layer';
+    lock.setAttribute('aria-label', lock.title);
+    lock.textContent = layer.locked ? '🔒' : '♧';
+    const up = document.createElement('button');
+    up.className = 'layer-control';
+    up.type = 'button';
+    up.title = 'Move layer up';
+    up.setAttribute('aria-label', up.title);
+    up.textContent = '↑';
+    up.disabled = index === layers.length - 1;
+    const down = document.createElement('button');
+    down.className = 'layer-control';
+    down.type = 'button';
+    down.title = 'Move layer down';
+    down.setAttribute('aria-label', down.title);
+    down.textContent = '↓';
+    down.disabled = index === 0;
+    const remove = document.createElement('button');
+    remove.className = 'layer-control layer-delete';
+    remove.type = 'button';
+    remove.title = 'Delete layer';
+    remove.setAttribute('aria-label', remove.title);
+    remove.textContent = '×';
+    row.append(eye, name, lock, up, down, remove);
     row.addEventListener('click', event => {
       if (event.target === eye) {
         layer.visible = !layer.visible;
         syncCanvas();
         renderLayers();
         saveHistory();
-      } else {
+      } else if (event.target === lock) {
+        layer.locked = !layer.locked;
+        renderLayers();
+        saveHistory();
+        toast(layer.locked ? 'Layer locked' : 'Layer unlocked');
+      } else if (event.target === up || event.target === down) {
+        const target = event.target === up ? index + 1 : index - 1;
+        if (target < 0 || target >= layers.length) return;
+        [layers[index], layers[target]] = [layers[target], layers[index]];
+        if (activeLayer === index) activeLayer = target;
+        else if (activeLayer === target) activeLayer = index;
+        renderLayers();
+        syncCanvas();
+        saveHistory();
+      } else if (event.target === remove) {
+        if (layers.length === 1) {
+          toast('Keep at least one layer in your artwork');
+          return;
+        }
+        layers.splice(index, 1);
+        if (activeLayer === index) activeLayer = Math.min(index, layers.length - 1);
+        else if (activeLayer > index) activeLayer--;
+        renderLayers();
+        syncCanvas();
+        saveHistory();
+        toast('Layer deleted');
+      } else if (!event.target.closest('button')) {
         activeLayer = index;
         renderLayers();
       }
     });
     box.append(row);
   });
+}
+
+function activeLayerLocked() {
+  return Boolean(layers[activeLayer] && layers[activeLayer].locked);
 }
 
 function snapshot() {
