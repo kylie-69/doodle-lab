@@ -420,6 +420,7 @@ $('resizeBtn').addEventListener('click', () => {
   });
   canvas.width = preview.width = width;
   canvas.height = preview.height = height;
+  paper.style.width = '';
   syncCanvas();
   saveHistory();
   toast('Canvas resized');
