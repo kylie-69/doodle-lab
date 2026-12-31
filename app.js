@@ -133,6 +133,7 @@ function snapshot() {
     layers: layers.map(layer => ({
       name: layer.name,
       visible: layer.visible,
+      locked: layer.locked,
       data: layer.canvas.toDataURL('image/png')
     }))
   };
@@ -153,6 +154,7 @@ function restore(state) {
   layers = state.layers.map(item => {
     const layer = makeLayer(item.name);
     layer.visible = item.visible;
+    layer.locked = Boolean(item.locked);
     return layer;
   });
   activeLayer = Math.max(0, Math.min(state.activeLayer || 0, layers.length - 1));
@@ -265,6 +267,7 @@ function finishDrawing(event) {
 }
 
 canvas.addEventListener('pointerdown', event => {
+  if (activeLayerLocked()) { toast('Unlock this layer before drawing'); return; }
   if (tool === 'fill') {
     fillLayer();
     return;
@@ -313,6 +316,7 @@ canvas.addEventListener('pointercancel', event => {
 });
 
 function fillLayer() {
+  if (activeLayerLocked()) { toast('Unlock this layer before filling'); return; }
   const context = layers[activeLayer].ctx;
   context.save();
   context.globalAlpha = opacity;
@@ -424,6 +428,7 @@ $('layersList').addEventListener('dblclick', event => {
 });
 
 $('clearBtn').addEventListener('click', () => {
+  if (activeLayerLocked()) { toast('Unlock this layer before clearing'); return; }
   layers[activeLayer].ctx.clearRect(0, 0, canvas.width, canvas.height);
   syncCanvas();
   saveHistory();
@@ -509,6 +514,7 @@ $('imageBtn').addEventListener('click', () => $('imageInput').click());
 $('imageInput').addEventListener('change', event => {
   const file = event.target.files[0];
   if (!file) return;
+  if (activeLayerLocked()) { toast('Unlock this layer before importing'); event.target.value = ''; return; }
   const url = URL.createObjectURL(file);
   const image = new Image();
   image.onload = () => {
