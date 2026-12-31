@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 
 let tool = 'brush', color = '#252631', size = 12, opacity = 1;
 let drawing = false, start = null, last = null, grid = false;
+let zoom = 1, panning = false, panStart = null, spaceDown = false;
 let layers = [], activeLayer = 0, history = [], historyIndex = -1, restoreToken = 0;
 
 function makeLayer(name) {
@@ -34,6 +35,7 @@ function syncCanvas() {
   paper.style.aspectRatio = canvas.width + ' / ' + canvas.height;
   $('widthInput').value = canvas.width;
   $('heightInput').value = canvas.height;
+  updateBrushCursor();
 }
 
 function renderLayers() {
@@ -196,6 +198,47 @@ function redo() {
   }
 }
 
+function applyZoom(nextZoom, anchorX, anchorY) {
+  const previous = zoom;
+  zoom = Math.max(0.1, Math.min(3, nextZoom));
+  const rect = paper.getBoundingClientRect();
+  const x = anchorX ?? (rect.left + rect.width / 2);
+  const y = anchorY ?? (rect.top + rect.height / 2);
+  const ratio = zoom / previous;
+  const localX = x - rect.left;
+  const localY = y - rect.top;
+  paper.style.width = Math.round(canvas.width * zoom) + 'px';
+  $('zoomLabel').textContent = Math.round(zoom * 100) + '%';
+  $('zoomControlLabel').textContent = Math.round(zoom * 100) + '%';
+  updateBrushCursor();
+  if (anchorX !== undefined && anchorY !== undefined) {
+    wrap.scrollLeft += localX * ratio - localX;
+    wrap.scrollTop += localY * ratio - localY;
+  }
+}
+
+function fitCanvas() {
+  const availableWidth = Math.max(160, wrap.clientWidth - 56);
+  const availableHeight = Math.max(160, wrap.clientHeight - 56);
+  applyZoom(Math.min(1.5, availableWidth / canvas.width, availableHeight / canvas.height));
+  wrap.scrollLeft = Math.max(0, (paper.offsetWidth - wrap.clientWidth) / 2);
+  wrap.scrollTop = Math.max(0, (paper.offsetHeight - wrap.clientHeight) / 2);
+}
+
+function updateBrushCursor(event) {
+  const cursor = $('brushCursor');
+  if (!cursor) return;
+  cursor.style.width = Math.max(4, size * zoom) + 'px';
+  cursor.style.height = Math.max(4, size * zoom) + 'px';
+  cursor.classList.toggle('eraser-cursor', tool === 'eraser');
+  if (event) {
+    const position = point(event);
+    cursor.style.left = (position.x * zoom) + 'px';
+    cursor.style.top = (position.y * zoom) + 'px';
+    cursor.classList.add('visible');
+  }
+}
+
 function point(event) {
   const rect = canvas.getBoundingClientRect();
   return {
@@ -267,6 +310,14 @@ function finishDrawing(event) {
 }
 
 canvas.addEventListener('pointerdown', event => {
+  if (spaceDown || event.button === 1) {
+    event.preventDefault();
+    panning = true;
+    panStart = { x: event.clientX, y: event.clientY, left: wrap.scrollLeft, top: wrap.scrollTop };
+    canvas.setPointerCapture(event.pointerId);
+    wrap.classList.add('panning');
+    return;
+  }
   if (activeLayerLocked()) { toast('Unlock this layer before drawing'); return; }
   if (tool === 'fill') {
     fillLayer();
@@ -297,6 +348,12 @@ canvas.addEventListener('pointerdown', event => {
 });
 
 canvas.addEventListener('pointermove', event => {
+  updateBrushCursor(event);
+  if (panning && panStart) {
+    wrap.scrollLeft = panStart.left - (event.clientX - panStart.x);
+    wrap.scrollTop = panStart.top - (event.clientY - panStart.y);
+    return;
+  }
   if (!drawing) return;
   const current = point(event);
   if (['brush', 'pencil', 'marker', 'eraser'].includes(tool)) {
@@ -310,8 +367,22 @@ canvas.addEventListener('pointermove', event => {
   }
 });
 
-canvas.addEventListener('pointerup', finishDrawing);
+canvas.addEventListener('pointerup', event => {
+  if (panning) {
+    panning = false;
+    panStart = null;
+    wrap.classList.remove('panning');
+    return;
+  }
+  finishDrawing(event);
+});
+canvas.addEventListener('pointerleave', () => $('brushCursor').classList.remove('visible'));
 canvas.addEventListener('pointercancel', event => {
+  if (panning) {
+    panning = false;
+    panStart = null;
+    wrap.classList.remove('panning');
+  }
   if (drawing) finishDrawing(event);
 });
 
@@ -362,7 +433,9 @@ function setTool(nextTool) {
     text: 'Add text to your artwork',
     eyedropper: 'Pick a colour from your artwork'
   })[nextTool] || 'Creative mode';
-  canvas.style.cursor = nextTool === 'eyedropper' ? 'crosshair' : 'default';
+  canvas.style.cursor = nextTool === 'eyedropper' ? 'crosshair' : 'none';
+  $('quickEraserBtn').classList.toggle('active', nextTool === 'eraser');
+  updateBrushCursor();
 }
 
 document.querySelectorAll('[data-tool]').forEach(button => {
@@ -372,6 +445,7 @@ document.querySelectorAll('[data-tool]').forEach(button => {
 $('sizeRange').addEventListener('input', event => {
   size = Number(event.target.value);
   $('sizeValue').textContent = size + ' px';
+  updateBrushCursor();
 });
 $('opacityRange').addEventListener('input', event => {
   opacity = Number(event.target.value) / 100;
@@ -444,12 +518,12 @@ $('newBtn').addEventListener('click', () => {
   toast('Fresh canvas, fresh ideas ✿');
 });
 
-function exportPNG() {
+function exportArtwork(type = 'image/png') {
   const output = document.createElement('canvas');
   output.width = canvas.width;
   output.height = canvas.height;
   const context = output.getContext('2d');
-  if (!$('transparentToggle').checked) {
+  if (type !== 'image/png' || !$('transparentToggle').checked) {
     context.fillStyle = '#fff';
     context.fillRect(0, 0, output.width, output.height);
   }
@@ -459,13 +533,16 @@ function exportPNG() {
   const anchor = document.createElement('a');
   const filename = ($('documentName').value.trim() || 'doodle')
     .replace(/[^a-z0-9-_]+/gi, '-');
-  anchor.download = filename + '.png';
-  anchor.href = output.toDataURL('image/png');
+  const extension = type === 'image/jpeg' ? 'jpg' : 'png';
+  anchor.download = filename + '.' + extension;
+  anchor.href = output.toDataURL(type, 0.92);
   anchor.click();
-  toast('Artwork exported as PNG');
+  toast('Artwork exported as ' + extension.toUpperCase());
 }
 
+function exportPNG() { exportArtwork('image/png'); }
 $('exportBtn').addEventListener('click', exportPNG);
+$('exportJpgBtn').addEventListener('click', () => exportArtwork('image/jpeg'));
 
 $('resizeBtn').addEventListener('click', () => {
   const width = Math.max(100, Math.min(3000, Number($('widthInput').value) || 1200));
@@ -481,8 +558,8 @@ $('resizeBtn').addEventListener('click', () => {
   });
   canvas.width = preview.width = width;
   canvas.height = preview.height = height;
-  paper.style.width = '';
   syncCanvas();
+  fitCanvas();
   saveHistory();
   toast('Canvas resized');
 });
@@ -494,11 +571,20 @@ $('gridBtn').addEventListener('click', () => {
 });
 
 $('fitBtn').addEventListener('click', () => {
-  const availableWidth = Math.max(160, wrap.clientWidth - 48);
-  const availableHeight = Math.max(160, wrap.clientHeight - 48);
-  const scale = Math.min(availableWidth / canvas.width, availableHeight / canvas.height, 1);
-  paper.style.width = Math.round(canvas.width * scale) + 'px';
+  fitCanvas();
   toast('Canvas fitted to workspace');
+});
+$('zoomInBtn').addEventListener('click', () => applyZoom(zoom * 1.2));
+$('zoomOutBtn').addEventListener('click', () => applyZoom(zoom / 1.2));
+$('quickEraserBtn').addEventListener('click', () => setTool('eraser'));
+$('settingsToggleBtn').addEventListener('click', () => $('inspectorPanel').classList.toggle('mobile-open'));
+wrap.addEventListener('wheel', event => {
+  if (!event.ctrlKey && !event.metaKey) return;
+  event.preventDefault();
+  applyZoom(zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1), event.clientX, event.clientY);
+}, { passive: false });
+window.addEventListener('resize', () => {
+  if (zoom > 1 || paper.offsetWidth > wrap.clientWidth || paper.offsetHeight > wrap.clientHeight) fitCanvas();
 });
 
 $('fullscreenBtn').addEventListener('click', async () => {
@@ -542,8 +628,18 @@ $('transparentToggle').addEventListener('change', event => {
   paper.classList.toggle('transparent', event.target.checked);
 });
 
+document.addEventListener('keyup', event => {
+  if (event.code === 'Space') { spaceDown = false; wrap.classList.remove('pan-ready'); }
+});
+
 document.addEventListener('keydown', event => {
-  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+  if (event.code === 'Space' && !typing) {
+    spaceDown = true;
+    wrap.classList.add('pan-ready');
+    event.preventDefault();
+  }
+  if (typing) return;
   const key = event.key.toLowerCase();
   const modifier = event.ctrlKey || event.metaKey;
   if (modifier && key === 'z') {
@@ -574,3 +670,4 @@ function toast(message) {
 }
 
 init();
+requestAnimationFrame(fitCanvas);
