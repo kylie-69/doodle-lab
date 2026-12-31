@@ -14,7 +14,7 @@
  <div class="doc-title"><span class="live-dot"></span><div><small>NOW CREATING</small><input id="documentName" value="Untitled masterpiece" aria-label="Artwork name"></div></div>
  <div class="top-actions">
   <button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="icon-btn" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
-  <span class="divider"></span><button class="soft-btn" id="newBtn">＋ New canvas</button><button class="primary-btn" id="exportBtn">↓ Save my art</button>
+  <span class="divider"></span><button class="soft-btn" id="newBtn">＋ New canvas</button><button class="soft-btn" id="exportJpgBtn">↓ JPG</button><button class="primary-btn" id="exportBtn">↓ Save PNG</button>
  </div>
 </header>
 <main class="workspace">
@@ -23,7 +23,7 @@
   <button class="tool active" data-tool="brush" title="Brush (B)"><span>🖌️</span><small>Brush</small></button>
   <button class="tool" data-tool="pencil" title="Pencil (P)"><span>✏️</span><small>Pencil</small></button>
   <button class="tool" data-tool="marker" title="Marker (M)"><span>🖍️</span><small>Marker</small></button>
-  <button class="tool" data-tool="eraser" title="Eraser (E)"><span>🧽</span><small>Eraser</small></button>
+  <button class="tool eraser-tool" data-tool="eraser" title="Eraser (E)"><span class="eraser-glyph">▰</span><small>ERASER</small></button>
   <div class="rail-separator"></div>
   <div class="rail-label">♡ SHAPES</div>
   <button class="tool" data-tool="line" title="Line (L)"><span>／</span><small>Line</small></button>
@@ -40,11 +40,11 @@
  <section class="center-stage">
   <div class="canvas-toolbar">
    <div class="tool-context"><span class="context-dot"></span><div><strong id="activeToolName">Brush</strong><span class="context-hint" id="toolHint">Let your ideas flow ✨</span></div></div>
-   <div class="canvas-actions"><button class="mini-btn" id="gridBtn">▦ Grid</button><button class="mini-btn" id="fitBtn">⌗ Fit</button><button class="mini-btn" id="fullscreenBtn" title="Fullscreen">⛶</button></div>
+   <div class="canvas-actions"><button class="mini-btn quick-eraser" id="quickEraserBtn" title="Switch to eraser (E)">▰ Eraser</button><button class="mini-btn" id="zoomOutBtn" title="Zoom out">−</button><span class="zoom-readout" id="zoomControlLabel">100%</span><button class="mini-btn" id="zoomInBtn" title="Zoom in">＋</button><button class="mini-btn" id="gridBtn">▦ Grid</button><button class="mini-btn" id="fitBtn">⌗ Fit</button><button class="mini-btn mobile-settings-toggle" id="settingsToggleBtn">⚙ Settings</button><button class="mini-btn" id="fullscreenBtn" title="Fullscreen">⛶</button></div>
   </div>
   <div class="canvas-wrap" id="canvasWrap">
    <div class="canvas-decoration decoration-one">✿</div><div class="canvas-decoration decoration-two">♡</div>
-   <div class="canvas-paper" id="canvasPaper"><canvas id="artCanvas" width="1200" height="800"></canvas><canvas id="previewCanvas" width="1200" height="800"></canvas></div>
+   <div class="canvas-paper" id="canvasPaper"><canvas id="artCanvas" width="1200" height="800"></canvas><canvas id="previewCanvas" width="1200" height="800"></canvas><div id="brushCursor" aria-hidden="true"></div></div>
   </div>
   <footer class="statusbar"><span><i class="status-dot"></i> READY WHEN YOU ARE</span><span id="canvasDimensions">1200 × 800 px</span><span id="zoomLabel">100%</span></footer>
  </section>
