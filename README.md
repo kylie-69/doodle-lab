@@ -1,65 +1,65 @@
-# 🎀 Doodle Lab
+<div align="center">
 
-**A cozy little drawing studio for sketches, doodles, and creative experiments.**
+# Doodle Lab
 
-Doodle Lab is a lightweight, browser-based drawing app with a soft pastel interface. Open it, pick a tool, and start creating — no account, installation, or external API required.
+**A simple, browser-based space to sketch, experiment, and create.**
 
-<p align="center">
-  <a href="https://kylie-69.github.io/doodle-lab/"><strong>✨ Open Doodle Lab</strong></a>
-  ·
-  <a href="https://github.com/kylie-69/doodle-lab"><strong>View Source Code</strong></a>
-</p>
+A lightweight drawing studio with familiar tools, flexible canvas controls, and a clean workspace — ready whenever inspiration strikes.
+
+<br />
+
+[**Open Doodle Lab ↗**](https://kylie-69.github.io/doodle-lab/) · [View source](https://github.com/kylie-69/doodle-lab)
+
+<br />
+
+![Status](https://img.shields.io/badge/status-live-6f8f72?style=flat-square)
+![Built with](https://img.shields.io/badge/built%20with-HTML%20%2F%20CSS%20%2F%20JavaScript-8b6b9a?style=flat-square)
+![Deployment](https://img.shields.io/badge/deployment-GitHub%20Pages-555555?style=flat-square)
+
+</div>
 
 ---
 
-## 🌷 Features
+## Overview
+
+Doodle Lab is a lightweight drawing application that runs directly in your browser. It brings everyday drawing tools and useful editing controls into one workspace, so you can sketch ideas, create simple artwork, or experiment with shapes and colours without installing anything.
+
+No account, backend, or external API is required.
+
+## Features
 
 ### Drawing tools
-- **Brush, Pencil, Marker** — choose your preferred drawing feel.
-- **Eraser** — remove parts of your sketch.
-- **Line, Rectangle, Ellipse** — create clean shapes.
-- **Text** — add text to your canvas.
-- **Fill** — fill the active layer.
-- **Eyedropper** — pick a color from your artwork.
-- **Image import** — bring in an image as a reference.
 
-### Canvas & editing
-- Custom canvas width and height.
-- Adjustable brush size, opacity, and color.
-- Multiple layers with visibility controls.
-- Undo and redo history.
-- Optional grid overlay and fullscreen workspace.
-- Export artwork as a PNG, with an optional transparent background.
+| Tool | What you can do |
+| --- | --- |
+| Brush, Pencil & Marker | Draw with different stroke styles. |
+| Eraser | Remove parts of your drawing. |
+| Line, Rectangle & Ellipse | Add straight lines and geometric shapes. |
+| Text | Place text on the canvas. |
+| Fill | Fill an area with the selected colour. |
+| Eyedropper | Pick a colour from your artwork. |
+| Image import | Bring an image into the workspace as a reference. |
 
-### Made for a comfy workflow
-- Soft pastel, pookie-inspired interface.
+### Canvas and editing
+
+- Set a custom canvas width and height.
+- Adjust brush size, opacity, and colour.
+- Work with multiple layers and visibility controls.
+- Undo and redo edits.
+- Toggle the grid and use the fullscreen workspace.
+- Export your artwork as a PNG, with an optional transparent background.
+
+### A comfortable workspace
+
+- Soft, pastel-inspired interface.
 - Responsive layout for different screen sizes.
 - Keyboard shortcuts for common actions.
-- No sign-up, build step, or third-party API.
+- No sign-up or installation required.
 
----
+## Keyboard shortcuts
 
-## 🚀 Use the app
-
-**[Launch Doodle Lab →](https://kylie-69.github.io/doodle-lab/)**
-
-The app runs directly in a modern web browser. Your drawings stay in the current browser session, so export your work as a PNG to keep a copy.
-
-## 💻 Run locally
-
-No dependencies or build tools are needed.
-
-```bash
-git clone https://github.com/kylie-69/doodle-lab.git
-cd doodle-lab
-```
-
-Then open `index.html` in your browser.
-
-## ⌨️ Keyboard shortcuts
-
-| Shortcut | Tool / Action |
-|---|---|
+| Shortcut | Action |
+| --- | --- |
 | `B` | Brush |
 | `P` | Pencil |
 | `M` | Marker |
@@ -73,22 +73,63 @@ Then open `index.html` in your browser.
 | `Ctrl/Cmd + Y` | Redo |
 | `Ctrl/Cmd + S` | Export PNG |
 
-## 🧰 Built with
+## Getting started
 
-- HTML
-- CSS
-- Vanilla JavaScript
-- HTML Canvas API
+### Use it online
 
-## 🌐 Deployment
+Open the live app:
 
-Doodle Lab is hosted with **GitHub Pages**.
+**[https://kylie-69.github.io/doodle-lab/](https://kylie-69.github.io/doodle-lab/)**
 
-- **Live:** https://kylie-69.github.io/doodle-lab/
+### Run locally
+
+No dependencies or build tools are needed.
+
+```bash
+git clone https://github.com/kylie-69/doodle-lab.git
+cd doodle-lab
+```
+
+Open `index.html` in a modern browser to start drawing.
+
+## Built with
+
+- **HTML5** — application structure
+- **CSS3** — layout and styling
+- **Vanilla JavaScript** — drawing tools and interactions
+- **HTML Canvas API** — drawing surface
+
+## Project structure
+
+```text
+doodle-lab/
+├── index.html
+├── style.css
+├── script.js
+└── README.md
+```
+
+*The exact file layout may evolve as the project grows.*
+
+## Notes
+
+- Doodle Lab runs in the browser; no account or external API is needed.
+- Drawings are kept in the current browser session. Export your work as a PNG if you want to keep a copy.
+- Browser support and available screen space may affect the drawing experience.
+
+## Deployment
+
+The project is published using **GitHub Pages**.
+
+- **Live app:** https://kylie-69.github.io/doodle-lab/
 - **Repository:** https://github.com/kylie-69/doodle-lab
 
 ---
 
-<p align="center">
-  Made with 💗 for curious minds and happy little doodles.
-</p>
+<div align="center">
+
+**Make a mark. Try an idea. Keep creating.**
+
+Made with care for curious minds.
+
+</div>
